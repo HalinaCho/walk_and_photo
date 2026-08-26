@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f4f3ee;
+  --paper-raised: #fbfaf7;
+  --ink: #1e2320;
+  --ink-muted: #6c736a;
+  --ink-faint: #9ba098;
+  --line: #dedbd2;
+  --moss: #3d5443;
+  --moss-deep: #2c3e31;
+  --moss-soft: #e1e8e1;
+  --danger: #a85440;
+
+  /* mood colors are data-driven, not design tokens — single source of truth is lib/moods.ts MOOD_COLOR */
+
+  --font-ui: var(--font-pretendard), "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-caption-family: var(--font-nanum-myeongjo), "Nanum Myeongjo", serif;
+  --font-data: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-moss: var(--moss);
+  --color-moss-deep: var(--moss-deep);
+  --color-moss-soft: var(--moss-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-data);
+  --font-caption: var(--font-caption-family);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea {
+  font-family: inherit;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--line) 0%, #eae8e1 50%, var(--line) 100%);
+  background-size: 400px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
