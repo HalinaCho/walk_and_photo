@@ -49,7 +49,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "이미지가 없어요." }, { status: 400 });
   }
 
-  const base64Data = image.includes(",") ? image.split(",")[1] : image;
+  // The client resizes to webp, but some browsers (notably older mobile
+  // Safari) silently fall back to png/jpeg when canvas.toDataURL is asked
+  // for "image/webp" — read the real mime type from the data URL instead
+  // of assuming webp, or Gemini rejects the image as malformed.
+  const dataUrlMatch = image.match(/^data:(image\/[a-zA-Z+.-]+);base64,([\s\S]+)$/);
+  const mimeType = dataUrlMatch?.[1] ?? "image/webp";
+  const base64Data = dataUrlMatch?.[2] ?? (image.includes(",") ? image.split(",")[1] : image);
 
   try {
     const response = await fetch(
@@ -62,7 +68,7 @@ export async function POST(req: NextRequest) {
             {
               parts: [
                 { text: SYSTEM_PROMPT(tone) },
-                { inline_data: { mime_type: "image/webp", data: base64Data } },
+                { inline_data: { mime_type: mimeType, data: base64Data } },
               ],
             },
           ],
@@ -76,12 +82,15 @@ export async function POST(req: NextRequest) {
     );
 
     if (!response.ok) {
+      const errorBody = await response.text().catch(() => "");
+      console.error("Gemini API error", response.status, errorBody.slice(0, 500));
       return NextResponse.json({ error: "AI가 응답하지 않아요." }, { status: 502 });
     }
 
     const data = await response.json();
     const rawText: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) {
+      console.error("Gemini response missing text", JSON.stringify(data).slice(0, 500));
       return NextResponse.json({ error: "AI가 응답하지 않아요." }, { status: 502 });
     }
 
@@ -90,6 +99,7 @@ export async function POST(req: NextRequest) {
     try {
       parsed = JSON.parse(cleaned);
     } catch {
+      console.error("Gemini response not valid JSON", cleaned.slice(0, 500));
       return NextResponse.json({ error: "AI 응답을 이해하지 못했어요." }, { status: 502 });
     }
 
@@ -114,7 +124,8 @@ export async function POST(req: NextRequest) {
     };
 
     return NextResponse.json(result);
-  } catch {
+  } catch (err) {
+    console.error("Caption route failed", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "AI가 응답하지 않아요." }, { status: 502 });
   }
 }
