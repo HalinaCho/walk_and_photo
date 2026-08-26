@@ -49,8 +49,19 @@ export default function DashboardPage() {
       </div>
 
       {isEmpty ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-          <p className="text-[15px] text-ink-muted">기록이 쌓이면 여기에 통계가 나타나요</p>
+        <div className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
+            <p className="text-[15px] text-ink-muted">기록이 쌓이면 여기에 통계가 나타나요</p>
+          </div>
+          <div className="px-5 pb-4 pt-2">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="h-[52px] w-full rounded-md border border-line text-[15px] font-semibold"
+            >
+              로그아웃
+            </button>
+          </div>
         </div>
       ) : (
         <div className="flex flex-1 flex-col">

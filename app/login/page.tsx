@@ -3,17 +3,17 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
-import { translateAuthError } from "@/lib/auth-error";
 import { useAuth } from "@/components/AuthProvider";
 
 export default function LoginPage() {
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("error_description")
+      ? "구글 로그인에 실패했어요. 다시 시도해 주세요."
+      : null
+  );
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -22,102 +22,52 @@ export default function LoginPage() {
     }
   }, [authLoading, session, router]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleGoogleLogin() {
     setError(null);
-    setInfo(null);
     setSubmitting(true);
-
-    try {
-      if (mode === "signin") {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (signInError) {
-          setError(translateAuthError(signInError.message));
-          return;
-        }
-        router.replace("/home");
-      } else {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-        });
-        if (signUpError) {
-          setError(translateAuthError(signUpError.message));
-          return;
-        }
-        if (data.session) {
-          router.replace("/home");
-        } else {
-          setInfo("가입 확인 이메일을 보냈어요. 메일함을 확인한 뒤 로그인해 주세요.");
-          setMode("signin");
-        }
-      }
-    } catch {
-      setError("인터넷 연결을 확인하고 다시 시도해 주세요.");
-    } finally {
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/home` },
+    });
+    if (oauthError) {
+      setError("구글 로그인에 실패했어요. 다시 시도해 주세요.");
       setSubmitting(false);
     }
+    // on success the browser navigates away to Google, so no further state change here
   }
 
   return (
     <main className="flex min-h-dvh flex-col justify-center px-5 pb-24">
       <div className="text-xl leading-7 font-semibold">산책의 발견</div>
-      <div className="mt-1 text-[15px] leading-[22px] text-ink-muted">
-        {mode === "signin" ? "기록을 시작해요" : "새 계정을 만들어요"}
-      </div>
+      <div className="mt-1 text-[15px] leading-[22px] text-ink-muted">기록을 시작해요</div>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3">
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="이메일"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="h-[52px] rounded-md border border-line bg-paper-raised px-4 text-[15px] text-ink placeholder:text-ink-faint outline-none focus:border-moss focus:ring-[3px] focus:ring-moss-soft"
-        />
-        <input
-          type="password"
-          required
-          minLength={6}
-          autoComplete={mode === "signin" ? "current-password" : "new-password"}
-          placeholder="비밀번호"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="h-[52px] rounded-md border border-line bg-paper-raised px-4 text-[15px] text-ink placeholder:text-ink-faint outline-none focus:border-moss focus:ring-[3px] focus:ring-moss-soft"
-        />
-
+      <div className="mt-8 flex flex-col gap-3">
         {error && <p className="text-xs leading-4 text-danger">{error}</p>}
-        {info && <p className="text-xs leading-4 text-moss">{info}</p>}
 
         <button
-          type="submit"
+          type="button"
+          onClick={handleGoogleLogin}
           disabled={submitting}
-          className="mt-2 flex h-[52px] items-center justify-center rounded-md bg-moss text-[15px] font-semibold text-paper-raised disabled:opacity-60"
+          className="flex h-[52px] items-center justify-center gap-2.5 rounded-md bg-moss text-[15px] font-semibold text-paper-raised disabled:opacity-60"
         >
-          {submitting ? "···" : mode === "signin" ? "로그인" : "가입하기"}
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path
+              fill="#FBFAF7"
+              d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.87 2.7-6.62Z"
+            />
+            <path
+              fill="#FBFAF7"
+              d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.83.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.95v2.33A9 9 0 0 0 9 18Z"
+            />
+            <path fill="#FBFAF7" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.95A9 9 0 0 0 0 9c0 1.45.35 2.83.95 4.03l3-2.33Z" />
+            <path
+              fill="#FBFAF7"
+              d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .95 4.97l3 2.33C4.66 5.17 6.65 3.58 9 3.58Z"
+            />
+          </svg>
+          {submitting ? "이동하는 중…" : "Google로 계속하기"}
         </button>
-
-        <div className="flex h-10 items-center justify-center gap-1.5 text-[13px]">
-          <span className="text-ink-muted">
-            {mode === "signin" ? "계정이 없나요?" : "이미 계정이 있나요?"}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setMode((m) => (m === "signin" ? "signup" : "signin"));
-              setError(null);
-              setInfo(null);
-            }}
-            className="font-semibold text-moss"
-          >
-            {mode === "signin" ? "가입하기" : "로그인"}
-          </button>
-        </div>
-      </form>
+      </div>
     </main>
   );
 }
